@@ -84,6 +84,14 @@ nav button[aria-selected=true]{color:#fff;border-color:var(--acc)}
 .bk .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-block:8px;flex-wrap:wrap}
 .bk button{min-height:40px;border-radius:10px;border:0;background:#fff;color:#06222e;font-weight:600;padding:6px 14px}
 </style>
+<style>
+.inst{background:#0c3242;color:#e6f5fa;font-size:14px;border-bottom:1px solid #174656}
+.inst .wrap{display:flex;align-items:center;gap:10px;padding-block:8px}
+.inst span{flex:1}
+.inst button{min-height:44px;border-radius:10px;border:0;font-weight:600;padding:6px 14px;background:var(--acc);color:#fff;flex:none}
+.inst .ix{width:44px;padding:0;background:none;color:#93b4c0;font-size:20px}
+</style>
+<div class="inst" id="inst" hidden><div class="wrap"><span id="inst-t">Schichtbuch als App nutzen, auch offline.</span><button id="inst-b">App installieren</button><button class="ix" id="inst-x" aria-label="Hinweis ausblenden">×</button></div></div>
 <div class="bk" id="bk" hidden><div class="wrap"><span id="bk-t"></span><button id="bk-b"></button></div></div>
 <section id="v-monat">
  <div class="hero">
@@ -735,13 +743,15 @@ function hols(y){if(hcache[y])return hcache[y];const o=easter(y),r={};const add=
 add(new Date(y,0,1),'Neujahr');add(off(-2),'Karfreitag');add(off(1),'Ostermontag');add(new Date(y,4,1),'Tag der Arbeit');add(off(39),'Christi Himmelfahrt');add(off(50),'Pfingstmontag');add(off(60),'Fronleichnam');add(new Date(y,9,3),'Tag der Deutschen Einheit');add(new Date(y,10,1),'Allerheiligen');add(new Date(y,11,25),'1. Weihnachtstag');add(new Date(y,11,26),'2. Weihnachtstag');return hcache[y]=r}
 
 function special(k,e){const d=new Date(k+'T12:00');return d.getDay()===0||!!hols(d.getFullYear())[k]||!!e?.h}
-function defs(k,s,e){const p=special(k,e)?'s':'w';return S[p+s]||DEF[p+s]}
+function defs(k,s,e,c=S){const p=special(k,e)?'s':'w';return c[p+s]||DEF[p+s]}
+// Schichtzeiten fest am Tag speichern, damit neue Einstellungen alte Einträge nicht ändern
+function freeze(E,c){for(const k in E){const e=E[k];if(e?.s==='F'||e?.s==='S'){const d=defs(k,e.s,e,c);e.b=e.b||d[0];e.e=e.e||d[1]}}return E}
 function night(b,e){const s=mins(b),en=s+(mins(e)-s+1440)%1440,ns=mins(S.nb||DEF.nb),nl=(mins(S.ne||DEF.ne)-ns+1440)%1440;let o=0;for(const sh of[-1440,0,1440]){const a=ns+sh,z=a+nl;o+=Math.max(0,Math.min(en,z)-Math.max(s,a))}return o/60}
 function autoP(b,e){const g=(mins(e)-mins(b)+1440)%1440;return g>570?45:g>360?30:0}
 const hm=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60);
 function times(k,e){if(!e||!(e.s==='F'||e.s==='S'))return null;const d=defs(k,e.s,e);const b=e.b||d[0],en=e.e||d[1],p=e.p??autoP(b,en);let h=(mins(en)-mins(b)+1440)%1440-p;return{b,e:en,p,h:Math.max(0,h)/60,n:night(b,en)}}
 const num=v=>+v||0;
-function stats(y,m){let h=0,f=0,s=0,u=0,kr=0,n=0,any=0;for(const k in E){if(!k.startsWith(m==null?`${y}-`:`${y}-${pad(m+1)}-`))continue;any=1;const e=E[k],t=times(k,e);if(t){h+=t.h;n+=t.n}if(e.s==='F')f++;if(e.s==='S')s++;if(e.s==='U')u++;if(e.s==='K')kr++}const ist=h+(u+kr)*num(S.gut);return{h,f,s,u,k:kr,n,ist,any}}
+function stats(y,m){let h=0,f=0,s=0,u=0,kr=0,n=0,any=0;for(const k in E){if(!k.startsWith(m==null?`${y}-`:`${y}-${pad(m+1)}-`))continue;const e=E[k],t=times(k,e);if(e.s)any=1;if(t){h+=t.h;n+=t.n}if(e.s==='F')f++;if(e.s==='S')s++;if(e.s==='U')u++;if(e.s==='K')kr++}const ist=h+(u+kr)*num(S.gut);return{h,f,s,u,k:kr,n,ist,any}}
 function saldo(y,m){const st=stats(y,m);return st.any?st.ist-num(S.soll):0}
 const urlaub=()=>24/6*(num(S.at)||6);
 const sg=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v));
@@ -786,7 +796,7 @@ function show(v){view=v;for(const b of document.querySelectorAll('nav button'))b
 let dk=null,ds=null,pMan=false;
 function chips(){$('chips').innerHTML=Object.entries(SH).map(([c,l])=>`<button type="button" class="chip" data-s="${c}" aria-pressed="${ds===c}" style="${ds===c?`background:var(--${c})`:''}">${l}</button>`).join('')}
 function dCalc(){const work=ds==='F'||ds==='S';for(const i of['d-b','d-e','d-p'])$(i).disabled=!work;$('d-pi').textContent='';if(!work){$('d-h').textContent='–';return}const b=$('d-b').value,e=$('d-e').value;if(!b||!e){$('d-h').textContent='–';return}
- const ap=autoP(b,e);if(!pMan)$('d-p').value=ap;const p=+$('d-p').value||0;$('d-h').textContent=fmt(Math.max(0,((mins(e)-mins(b)+1440)%1440-p))/60)+' Std.';
+ const ap=autoP(b,e);if(!pMan)$('d-p').value=ap;const p=$('d-p').value===''?ap:+$('d-p').value||0;$('d-h').textContent=fmt(Math.max(0,((mins(e)-mins(b)+1440)%1440-p))/60)+' Std.';
  const g=(mins(e)-mins(b)+1440)%1440;let info=ap?`Gesetzlich ${ap} Min. Pause · erste Pause spätestens bis ${hm(mins(b)+360)} Uhr`:'Bis 6 Std. ist keine Pause vorgeschrieben';if(p<ap)info=`⚠ Zu wenig Pause: mindestens ${ap} Min. nötig`;$('d-pi').textContent=info;$('d-pi').className='pinfo'+(p<ap?' warn':'')}
 function fillTimes(){if(ds==='F'||ds==='S'){const d=defs(dk,ds,{h:$('d-hol').checked});$('d-b').value=d[0];$('d-e').value=d[1]}dCalc()}
 function openDay(k){dk=k;const e=E[k]||{},d=new Date(k+'T12:00'),hn=hols(d.getFullYear())[k];ds=e.s||null;
@@ -796,13 +806,13 @@ function openDay(k){dk=k;const e=E[k]||{},d=new Date(k+'T12:00'),hn=hols(d.getFu
  const t=times(k,e);pMan=e.p!=null;$('d-b').value=t?.b||'';$('d-e').value=t?.e||'';$('d-p').value=t?t.p:'';
  chips();if(ds&&!t)fillTimes();dCalc();$('dlg').showModal()}
 $('chips').addEventListener('click',ev=>{const c=ev.target.closest('.chip');if(!c)return;ds=c.dataset.s;pMan=false;chips();fillTimes()});
-for(const i of['d-b','d-e'])$(i).addEventListener('input',dCalc);$('d-p').addEventListener('input',()=>{pMan=$('d-p').value!=='';dCalc()});
+for(const i of['d-b','d-e'])$(i).addEventListener('input',dCalc);$('d-p').addEventListener('input',()=>{pMan=true;dCalc()});$('d-p').addEventListener('change',()=>{if($('d-p').value===''){pMan=false;dCalc()}});
 $('d-hol').addEventListener('change',fillTimes);
 $('d-x').addEventListener('click',()=>$('dlg').close());
 $('dlg').addEventListener('click',ev=>{if(ev.target===$('dlg'))$('dlg').close()});
 $('dform').addEventListener('submit',ev=>{ev.preventDefault();
  const e={};if(ds)e.s=ds;const n=$('d-n').value.trim();if(n)e.n=n;if($('d-hol').checked&&!$('d-hol').disabled)e.h=true;
- if(ds==='F'||ds==='S'){const d=defs(dk,ds,e);if($('d-b').value&&$('d-b').value!==d[0])e.b=$('d-b').value;if($('d-e').value&&$('d-e').value!==d[1])e.e=$('d-e').value;const p=$('d-p').value;if(pMan&&p!==''&&+p!==autoP($('d-b').value||d[0],$('d-e').value||d[1]))e.p=+p}
+ if(ds==='F'||ds==='S'){const d=defs(dk,ds,e);e.b=$('d-b').value||d[0];e.e=$('d-e').value||d[1];const p=$('d-p').value;if(pMan&&p!==''&&+p!==autoP($('d-b').value||d[0],$('d-e').value||d[1]))e.p=+p}
  save(dk,Object.keys(e).length?e:null);$('dlg').close()});
 $('d-clr').addEventListener('click',()=>{save(dk,null);$('dlg').close()});
 
@@ -811,11 +821,11 @@ const SF=['nb','ne','soll','gut','at','ur','name','firma'];
 function fillSettings(){const m={wfb:['wF',0],wfe:['wF',1],wsb:['wS',0],wse:['wS',1],sfb:['sF',0],sfe:['sF',1],ssb:['sS',0],sse:['sS',1]};for(const i in m)$('s-'+i).value=S[m[i][0]][m[i][1]];for(const f of SF)$('s-'+f).value=S[f]??DEF[f]}
 $('s-save').addEventListener('click',()=>{const v=i=>$('s-'+i).value;S={wF:[v('wfb'),v('wfe')],wS:[v('wsb'),v('wse')],sF:[v('sfb'),v('sfe')],sS:[v('ssb'),v('sse')],nb:v('nb')||DEF.nb,ne:v('ne')||DEF.ne,soll:num(v('soll')),gut:num(v('gut')),at:Math.min(7,Math.max(1,num(v('at'))||6)),ur:num(v('ur')),name:v('name').trim(),firma:v('firma').trim()};
  for(const k of['wF','wS','sF','sS'])if(!S[k][0]||!S[k][1])S[k]=[...DEF[k]];
- local();if(db&&uid)db.doc(`data/users/${uid}/settings`).set(S).catch(()=>{});$('s-msg').textContent='Gespeichert.';setTimeout(()=>$('s-msg').textContent='',2500)});
+ local();$('s-msg').textContent='Gespeichert.';setTimeout(()=>$('s-msg').textContent='',2500)});
 
 // Storage
 function local(){try{localStorage.setItem('schichtbuch.v1',JSON.stringify({E,S}))}catch{}if(typeof autoBk==='function')autoBk()}
-try{const l=JSON.parse(localStorage.getItem('schichtbuch.v1')||'null');if(l){E=l.E||{};S={...DEF,...l.S}}}catch{}
+try{const l=JSON.parse(localStorage.getItem('schichtbuch.v1')||'null');if(l){S={...DEF,...l.S};E=freeze(l.E||{},S);localStorage.setItem('schichtbuch.v1',JSON.stringify({E,S}))}}catch{}
 function save(k,e){if(e)E[k]=e;else delete E[k];local();render();}
 function setSync(t){$('sync').textContent=t}
 setSync('Gespeichert in diesem Browser');
@@ -881,11 +891,11 @@ function manual(){const n=`Schichtbuch-Sicherung_${key(now.getFullYear(),now.get
 $('ab-pick').addEventListener('click',pick);$('ab-resume').addEventListener('click',resume);
 $('bk-b').addEventListener('click',()=>fh?resume():manual());
 let rArm=0;$('ab-rest').addEventListener('click',()=>{const k=$('ab-snaps').value;if(!k)return;if(!rArm){rArm=1;$('ab-rest').textContent='Wirklich wiederherstellen?';setTimeout(()=>{rArm=0;$('ab-rest').textContent='Wiederherstellen'},4000);return}
- try{const o=JSON.parse(localStorage.getItem('schichtbuch.snaps')||'{}')[k];E=o.E||{};S={...DEF,...o.S};rArm=0;$('ab-rest').textContent='Wiederherstellen';local();render();$('b-msg').textContent='Stand wiederhergestellt.'}catch{}});
+ try{const o=JSON.parse(localStorage.getItem('schichtbuch.snaps')||'{}')[k];S={...DEF,...o.S};E=freeze(o.E||{},S);rArm=0;$('ab-rest').textContent='Wiederherstellen';local();render();$('b-msg').textContent='Stand wiederhergestellt.'}catch{}});
 (async()=>{try{fh=await idb('readonly',st=>st.get('fh'))||null}catch{}snapList();bkUI();if(Object.keys(E).length)snapInt();if(fh&&await perm()==='granted')writeBk()})();
 setInterval(()=>{if(!$('v-einst').hidden)bkUI()},60000);
 $('b-exp').addEventListener('click',manual);
-$('b-imp').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d||typeof d.E!=='object')throw 0;const R={};for(const k in d.E)if(/^\d{4}-\d\d-\d\d$/.test(k)&&SH[d.E[k]?.s])R[k]=d.E[k];E={...E,...R};if(d.S)S={...DEF,...d.S};local();render();$('b-msg').textContent=`${Object.keys(R).length} Tage geladen.`}catch{$('b-msg').textContent='Datei konnte nicht gelesen werden.'}ev.target.value=''});
+$('b-imp').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d||typeof d.E!=='object')throw 0;const R={},zt=/^\d\d:\d\d$/;for(const k in d.E){const x=d.E[k];if(!/^\d{4}-\d\d-\d\d$/.test(k)||!x)continue;const e={};if(SH[x.s])e.s=x.s;if(x.n)e.n=String(x.n);if(x.h)e.h=true;if(zt.test(x.b))e.b=x.b;if(zt.test(x.e))e.e=x.e;if(x.p!=null&&+x.p>=0)e.p=+x.p;if(e.s||e.n||e.h)R[k]=e}freeze(R,{...DEF,...d.S});E={...E,...R};if(d.S)S={...DEF,...d.S};local();render();$('b-msg').textContent=`${Object.keys(R).length} Tage geladen.`}catch{$('b-msg').textContent='Datei konnte nicht gelesen werden.'}ev.target.value=''});
 
 // Installation
 let ip=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -893,9 +903,14 @@ const iOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='
 if(standalone)$('in-info').textContent='Das Schichtbuch läuft bereits als installierte App.';
 else if(iOS)$('in-info').textContent='iPhone/iPad: In Safari unten auf „Teilen“ tippen und „Zum Home-Bildschirm“ wählen.';
 else $('in-info').textContent='Android: Chrome-Menü (⋮) → „App installieren“. PC: In Chrome oder Edge auf das Installieren-Symbol rechts in der Adresszeile klicken.';
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('in-btn').hidden=false});
-$('in-btn').addEventListener('click',async()=>{if(!ip)return;ip.prompt();const r=await ip.userChoice;ip=null;$('in-btn').hidden=true;$('in-msg').textContent=r.outcome==='accepted'?'Installiert – du findest die App jetzt bei deinen Apps.':'Installation abgebrochen.'});
-addEventListener('appinstalled',()=>{$('in-btn').hidden=true;$('in-msg').textContent='Installiert.'});
+const instUI=()=>{let x=null;try{x=localStorage.getItem('schichtbuch.inst')}catch{}$('inst').hidden=!!standalone||!!x||!(ip||iOS)};
+const instX=()=>{try{localStorage.setItem('schichtbuch.inst','1')}catch{}$('inst').hidden=true};
+$('inst-x').addEventListener('click',instX);
+$('inst-b').addEventListener('click',()=>{if(ip)$('in-btn').click();else{$('inst-t').textContent='Tippe auf „Teilen“ und dann auf „Zum Home-Bildschirm“.';$('inst-b').hidden=true}});
+instUI();
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('in-btn').hidden=false;instUI()});
+$('in-btn').addEventListener('click',async()=>{if(!ip)return;ip.prompt();const r=await ip.userChoice;ip=null;$('in-btn').hidden=true;instUI();$('in-msg').textContent=r.outcome==='accepted'?'Installiert – du findest die App jetzt bei deinen Apps.':'Installation abgebrochen.'});
+addEventListener('appinstalled',()=>{ip=null;instUI();$('in-btn').hidden=true;$('in-msg').textContent='Installiert.'});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 // Navigation
